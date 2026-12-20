@@ -1,25 +1,182 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Alkao Chantiers</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      padding: 20px;
-      background: #f4f4f4;
-      text-align: center;
-    }
-    h1 {
-      color: #1a4d8f;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alkao Chantiers</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; color: #222; }
+  header { background: #1a4d8f; color: #fff; padding: 16px; text-align: center; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; font-size: 14px; }
+  main { padding: 16px; max-width: 600px; margin: 0 auto; }
+  .carte { background: #fff; border-radius: 8px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+  h2 { margin: 0 0 10px; font-size: 18px; color: #1a4d8f; }
+  label { display: block; margin-top: 10px; font-size: 14px; font-weight: bold; }
+  input, select { width: 100%; box-sizing: border-box; padding: 10px; font-size: 16px; border: 1px solid #bbb; border-radius: 6px; margin-top: 4px; }
+  button { padding: 10px 14px; font-size: 16px; border: none; border-radius: 6px; cursor: pointer; margin-top: 12px; }
+  .principal { background: #1a4d8f; color: #fff; width: 100%; }
+  .petit { background: #e0e0e0; margin: 0 6px 0 0; padding: 6px 10px; font-size: 14px; }
+  .suppr { background: #c62828; color: #fff; }
+  .ligne { border-top: 1px solid #ddd; padding: 10px 0; }
+  .ligne:first-child { border-top: none; }
+  .nom { font-weight: bold; }
+  .info { font-size: 14px; color: #555; margin: 2px 0 6px; }
+  .vide { color: #777; text-align: center; }
+</style>
 </head>
 <body>
+
+<header>
   <h1>Alkao Chantiers</h1>
   <p>Devis de maçonnerie et de carrelage</p>
-  <p>La page fonctionne.</p>
+</header>
+
+<main>
+  <div class="carte">
+    <h2>Liste de prix</h2>
+
+    <label for="nom">Nom</label>
+    <input type="text" id="nom" placeholder="Ex : Ciment">
+
+    <label for="categorie">Travaux</label>
+    <select id="categorie">
+      <option>Maçonnerie</option>
+      <option>Carrelage</option>
+    </select>
+
+    <label for="type">Type</label>
+    <select id="type">
+      <option>Matériau</option>
+      <option>Main-d'œuvre</option>
+    </select>
+
+    <label for="unite">Unité</label>
+    <input type="text" id="unite" placeholder="Ex : sac, m², jour">
+
+    <label for="prix">Prix (FCFA)</label>
+    <input type="number" id="prix" inputmode="decimal" placeholder="Ex : 1000">
+
+    <button class="principal" id="bouton" onclick="enregistrer()">Ajouter</button>
+  </div>
+
+  <div class="carte">
+    <h2>Prix enregistrés</h2>
+    <div id="liste"></div>
+  </div>
+</main>
+
+<script>
+  var CLE = "alkao_prix";
+  var prix = [];
+  var enCours = -1;
+
+  function charger() {
+    try {
+      prix = JSON.parse(localStorage.getItem(CLE)) || [];
+    } catch (e) {
+      prix = [];
+    }
+  }
+
+  function sauver() {
+    localStorage.setItem(CLE, JSON.stringify(prix));
+  }
+
+  function echapper(texte) {
+    return String(texte)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formater(nombre) {
+    return Number(nombre).toLocaleString("fr-FR") + " FCFA";
+  }
+
+  function afficher() {
+    var zone = document.getElementById("liste");
+    if (prix.length === 0) {
+      zone.innerHTML = '<p class="vide">Aucun prix enregistré.</p>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < prix.length; i++) {
+      var p = prix[i];
+      html += '<div class="ligne">';
+      html += '<div class="nom">' + echapper(p.nom) + '</div>';
+      html += '<div class="info">' + echapper(p.categorie) + ' · ' + echapper(p.type) + ' · ' + formater(p.prix) + ' par ' + echapper(p.unite) + '</div>';
+      html += '<button class="petit" onclick="modifier(' + i + ')">Modifier</button>';
+      html += '<button class="petit suppr" onclick="supprimer(' + i + ')">Supprimer</button>';
+      html += '</div>';
+    }
+    zone.innerHTML = html;
+  }
+
+  function vider() {
+    document.getElementById("nom").value = "";
+    document.getElementById("unite").value = "";
+    document.getElementById("prix").value = "";
+    document.getElementById("categorie").selectedIndex = 0;
+    document.getElementById("type").selectedIndex = 0;
+    document.getElementById("bouton").textContent = "Ajouter";
+    enCours = -1;
+  }
+
+  function enregistrer() {
+    var nom = document.getElementById("nom").value.trim();
+    var unite = document.getElementById("unite").value.trim();
+    var valeur = parseFloat(document.getElementById("prix").value);
+
+    if (nom === "" || unite === "" || isNaN(valeur) || valeur < 0) {
+      alert("Remplis le nom, l'unité et le prix.");
+      return;
+    }
+
+    var ligne = {
+      nom: nom,
+      categorie: document.getElementById("categorie").value,
+      type: document.getElementById("type").value,
+      unite: unite,
+      prix: valeur
+    };
+
+    if (enCours >= 0) {
+      prix[enCours] = ligne;
+    } else {
+      prix.push(ligne);
+    }
+
+    sauver();
+    vider();
+    afficher();
+  }
+
+  function modifier(i) {
+    var p = prix[i];
+    document.getElementById("nom").value = p.nom;
+    document.getElementById("categorie").value = p.categorie;
+    document.getElementById("type").value = p.type;
+    document.getElementById("unite").value = p.unite;
+    document.getElementById("prix").value = p.prix;
+    document.getElementById("bouton").textContent = "Enregistrer la modification";
+    enCours = i;
+    window.scrollTo(0, 0);
+  }
+
+  function supprimer(i) {
+    if (confirm("Supprimer ce prix ?")) {
+      prix.splice(i, 1);
+      sauver();
+      vider();
+      afficher();
+    }
+  }
+
+  charger();
+  afficher();
+</script>
+
 </body>
 </html>
