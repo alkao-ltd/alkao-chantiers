@@ -9,6 +9,9 @@
   header { background: #1a4d8f; color: #fff; padding: 16px; text-align: center; }
   header h1 { margin: 0; font-size: 22px; }
   header p { margin: 4px 0 0; font-size: 14px; }
+  nav { display: flex; background: #fff; border-bottom: 1px solid #ccc; }
+  .onglet { flex: 1; margin: 0; padding: 14px; font-size: 16px; font-weight: bold; background: #fff; color: #555; border: none; border-bottom: 4px solid transparent; border-radius: 0; cursor: pointer; }
+  .onglet.actif { color: #1a4d8f; border-bottom: 4px solid #1a4d8f; }
   main { padding: 16px; max-width: 600px; margin: 0 auto; }
   .carte { background: #fff; border-radius: 8px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
   h2 { margin: 0 0 10px; font-size: 18px; color: #1a4d8f; }
@@ -16,6 +19,7 @@
   input, select { width: 100%; box-sizing: border-box; padding: 10px; font-size: 16px; border: 1px solid #bbb; border-radius: 6px; margin-top: 4px; }
   button { padding: 10px 14px; font-size: 16px; border: none; border-radius: 6px; cursor: pointer; margin-top: 12px; }
   .principal { background: #1a4d8f; color: #fff; width: 100%; }
+  .secondaire { background: #e0e0e0; width: 100%; }
   .petit { background: #e0e0e0; margin: 0 6px 0 0; padding: 6px 10px; font-size: 14px; }
   .suppr { background: #c62828; color: #fff; }
   .ligne { border-top: 1px solid #ddd; padding: 10px 0; }
@@ -23,6 +27,8 @@
   .nom { font-weight: bold; }
   .info { font-size: 14px; color: #555; margin: 2px 0 6px; }
   .vide { color: #777; text-align: center; }
+  .rangee { display: flex; justify-content: space-between; padding: 6px 0; font-size: 16px; }
+  .total { font-weight: bold; font-size: 20px; color: #1a4d8f; border-top: 2px solid #1a4d8f; margin-top: 6px; padding-top: 10px; }
 </style>
 </head>
 <body>
@@ -32,55 +38,113 @@
   <p>Devis de maçonnerie et de carrelage</p>
 </header>
 
+<nav>
+  <button class="onglet actif" id="onglet-devis" onclick="afficherOnglet('devis')">Devis</button>
+  <button class="onglet" id="onglet-prix" onclick="afficherOnglet('prix')">Prix</button>
+</nav>
+
 <main>
-  <div class="carte">
-    <h2>Liste de prix</h2>
 
-    <label for="nom">Nom</label>
-    <input type="text" id="nom" placeholder="Ex : Ciment">
+  <div id="vue-devis">
 
-    <label for="categorie">Travaux</label>
-    <select id="categorie">
-      <option>Maçonnerie</option>
-      <option>Carrelage</option>
-    </select>
+    <div class="carte">
+      <h2>Client</h2>
+      <label for="d-nom">Nom du client</label>
+      <input type="text" id="d-nom" placeholder="Ex : Kodjo Mensah">
+      <label for="d-tel">Téléphone</label>
+      <input type="tel" id="d-tel" placeholder="Ex : 90 00 00 00">
+      <label for="d-adresse">Adresse du chantier</label>
+      <input type="text" id="d-adresse" placeholder="Ex : Lomé, quartier Agoè">
+    </div>
 
-    <label for="type">Type</label>
-    <select id="type">
-      <option>Matériau</option>
-      <option>Main-d'œuvre</option>
-    </select>
+    <div class="carte">
+      <h2>Lignes du devis</h2>
+      <label for="article">Article</label>
+      <select id="article"></select>
+      <label for="quantite">Quantité</label>
+      <input type="number" id="quantite" inputmode="decimal" placeholder="Ex : 10">
+      <button class="principal" onclick="ajouterLigne()">Ajouter la ligne</button>
+      <div id="lignes" style="margin-top:12px;"></div>
+    </div>
 
-    <label for="unite">Unité</label>
-    <input type="text" id="unite" placeholder="Ex : sac, m², jour">
+    <div class="carte">
+      <h2>Total</h2>
+      <label for="marge">Marge (%)</label>
+      <input type="number" id="marge" inputmode="decimal" value="0" oninput="mettreAJourResume()">
+      <div id="resume" style="margin-top:10px;"></div>
+      <button class="principal" id="bouton-devis" onclick="enregistrerDevis()">Enregistrer le devis</button>
+      <button class="secondaire" onclick="nouveauDevis()">Nouveau devis</button>
+    </div>
 
-    <label for="prix">Prix (FCFA)</label>
-    <input type="number" id="prix" inputmode="decimal" placeholder="Ex : 1000">
+    <div class="carte">
+      <h2>Devis enregistrés</h2>
+      <div id="liste-devis"></div>
+    </div>
 
-    <button class="principal" id="bouton" onclick="enregistrer()">Ajouter</button>
   </div>
 
-  <div class="carte">
-    <h2>Prix enregistrés</h2>
-    <div id="liste"></div>
+  <div id="vue-prix" style="display:none;">
+
+    <div class="carte">
+      <h2>Liste de prix</h2>
+
+      <label for="p-nom">Nom</label>
+      <input type="text" id="p-nom" placeholder="Ex : Ciment">
+
+      <label for="p-categorie">Travaux</label>
+      <select id="p-categorie">
+        <option>Maçonnerie</option>
+        <option>Carrelage</option>
+      </select>
+
+      <label for="p-type">Type</label>
+      <select id="p-type">
+        <option>Matériau</option>
+        <option>Main-d'œuvre</option>
+      </select>
+
+      <label for="p-unite">Unité</label>
+      <input type="text" id="p-unite" placeholder="Ex : sac, m², jour">
+
+      <label for="p-prix">Prix (FCFA)</label>
+      <input type="number" id="p-prix" inputmode="decimal" placeholder="Ex : 1000">
+
+      <button class="principal" id="p-bouton" onclick="enregistrerPrix()">Ajouter</button>
+    </div>
+
+    <div class="carte">
+      <h2>Prix enregistrés</h2>
+      <div id="liste-prix"></div>
+    </div>
+
   </div>
+
 </main>
 
 <script>
-  var CLE = "alkao_prix";
+  var CLE_PRIX = "alkao_prix";
+  var CLE_DEVIS = "alkao_devis";
   var prix = [];
-  var enCours = -1;
+  var devisListe = [];
+  var lignes = [];
+  var devisEnCours = -1;
+  var prixEnCours = -1;
 
-  function charger() {
+  function lire(cle) {
     try {
-      prix = JSON.parse(localStorage.getItem(CLE)) || [];
+      var v = JSON.parse(localStorage.getItem(cle));
+      return Array.isArray(v) ? v : [];
     } catch (e) {
-      prix = [];
+      return [];
     }
   }
 
-  function sauver() {
-    localStorage.setItem(CLE, JSON.stringify(prix));
+  function ecrire(cle, valeur) {
+    try {
+      localStorage.setItem(cle, JSON.stringify(valeur));
+    } catch (e) {
+      alert("Impossible d'enregistrer sur ce téléphone.");
+    }
   }
 
   function echapper(texte) {
@@ -92,11 +156,25 @@
   }
 
   function formater(nombre) {
-    return Number(nombre).toLocaleString("fr-FR") + " FCFA";
+    var n = Math.round(Number(nombre) * 100) / 100;
+    return n.toLocaleString("fr-FR") + " FCFA";
   }
 
-  function afficher() {
-    var zone = document.getElementById("liste");
+  function afficherOnglet(nom) {
+    document.getElementById("vue-devis").style.display = (nom === "devis") ? "block" : "none";
+    document.getElementById("vue-prix").style.display = (nom === "prix") ? "block" : "none";
+    document.getElementById("onglet-devis").className = (nom === "devis") ? "onglet actif" : "onglet";
+    document.getElementById("onglet-prix").className = (nom === "prix") ? "onglet actif" : "onglet";
+    if (nom === "devis") {
+      remplirArticles();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- PRIX ---------- */
+
+  function afficherPrix() {
+    var zone = document.getElementById("liste-prix");
     if (prix.length === 0) {
       zone.innerHTML = '<p class="vide">Aucun prix enregistré.</p>';
       return;
@@ -107,27 +185,27 @@
       html += '<div class="ligne">';
       html += '<div class="nom">' + echapper(p.nom) + '</div>';
       html += '<div class="info">' + echapper(p.categorie) + ' · ' + echapper(p.type) + ' · ' + formater(p.prix) + ' par ' + echapper(p.unite) + '</div>';
-      html += '<button class="petit" onclick="modifier(' + i + ')">Modifier</button>';
-      html += '<button class="petit suppr" onclick="supprimer(' + i + ')">Supprimer</button>';
+      html += '<button class="petit" onclick="modifierPrix(' + i + ')">Modifier</button>';
+      html += '<button class="petit suppr" onclick="supprimerPrix(' + i + ')">Supprimer</button>';
       html += '</div>';
     }
     zone.innerHTML = html;
   }
 
-  function vider() {
-    document.getElementById("nom").value = "";
-    document.getElementById("unite").value = "";
-    document.getElementById("prix").value = "";
-    document.getElementById("categorie").selectedIndex = 0;
-    document.getElementById("type").selectedIndex = 0;
-    document.getElementById("bouton").textContent = "Ajouter";
-    enCours = -1;
+  function viderPrix() {
+    document.getElementById("p-nom").value = "";
+    document.getElementById("p-unite").value = "";
+    document.getElementById("p-prix").value = "";
+    document.getElementById("p-categorie").selectedIndex = 0;
+    document.getElementById("p-type").selectedIndex = 0;
+    document.getElementById("p-bouton").textContent = "Ajouter";
+    prixEnCours = -1;
   }
 
-  function enregistrer() {
-    var nom = document.getElementById("nom").value.trim();
-    var unite = document.getElementById("unite").value.trim();
-    var valeur = parseFloat(document.getElementById("prix").value);
+  function enregistrerPrix() {
+    var nom = document.getElementById("p-nom").value.trim();
+    var unite = document.getElementById("p-unite").value.trim();
+    var valeur = parseFloat(document.getElementById("p-prix").value);
 
     if (nom === "" || unite === "" || isNaN(valeur) || valeur < 0) {
       alert("Remplis le nom, l'unité et le prix.");
@@ -136,46 +214,254 @@
 
     var ligne = {
       nom: nom,
-      categorie: document.getElementById("categorie").value,
-      type: document.getElementById("type").value,
+      categorie: document.getElementById("p-categorie").value,
+      type: document.getElementById("p-type").value,
       unite: unite,
       prix: valeur
     };
 
-    if (enCours >= 0) {
-      prix[enCours] = ligne;
+    if (prixEnCours >= 0) {
+      prix[prixEnCours] = ligne;
     } else {
       prix.push(ligne);
     }
 
-    sauver();
-    vider();
-    afficher();
+    ecrire(CLE_PRIX, prix);
+    viderPrix();
+    afficherPrix();
+    remplirArticles();
   }
 
-  function modifier(i) {
+  function modifierPrix(i) {
     var p = prix[i];
-    document.getElementById("nom").value = p.nom;
-    document.getElementById("categorie").value = p.categorie;
-    document.getElementById("type").value = p.type;
-    document.getElementById("unite").value = p.unite;
-    document.getElementById("prix").value = p.prix;
-    document.getElementById("bouton").textContent = "Enregistrer la modification";
-    enCours = i;
+    document.getElementById("p-nom").value = p.nom;
+    document.getElementById("p-categorie").value = p.categorie;
+    document.getElementById("p-type").value = p.type;
+    document.getElementById("p-unite").value = p.unite;
+    document.getElementById("p-prix").value = p.prix;
+    document.getElementById("p-bouton").textContent = "Enregistrer la modification";
+    prixEnCours = i;
     window.scrollTo(0, 0);
   }
 
-  function supprimer(i) {
+  function supprimerPrix(i) {
     if (confirm("Supprimer ce prix ?")) {
       prix.splice(i, 1);
-      sauver();
-      vider();
-      afficher();
+      ecrire(CLE_PRIX, prix);
+      viderPrix();
+      afficherPrix();
+      remplirArticles();
     }
   }
 
-  charger();
-  afficher();
+  /* ---------- DEVIS ---------- */
+
+  function remplirArticles() {
+    var sel = document.getElementById("article");
+    var courant = sel.value;
+    if (prix.length === 0) {
+      sel.innerHTML = '<option value="">Aucun prix : ajoute-en dans l\'onglet Prix</option>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < prix.length; i++) {
+      var p = prix[i];
+      html += '<option value="' + i + '">' + echapper(p.nom) + ' (' + echapper(p.type) + ') - ' + formater(p.prix) + ' / ' + echapper(p.unite) + '</option>';
+    }
+    sel.innerHTML = html;
+    if (courant !== "" && Number(courant) < prix.length) {
+      sel.value = courant;
+    }
+  }
+
+  function calculer(liste, pourcent) {
+    var mat = 0;
+    var mo = 0;
+    for (var i = 0; i < liste.length; i++) {
+      var t = liste[i].prix * liste[i].quantite;
+      if (String(liste[i].type).indexOf("Main") === 0) {
+        mo += t;
+      } else {
+        mat += t;
+      }
+    }
+    var sous = mat + mo;
+    var marge = sous * pourcent / 100;
+    return { mat: mat, mo: mo, sous: sous, marge: marge, total: sous + marge };
+  }
+
+  function lireMarge() {
+    var m = parseFloat(document.getElementById("marge").value);
+    if (isNaN(m) || m < 0) {
+      return 0;
+    }
+    return m;
+  }
+
+  function mettreAJourResume() {
+    var r = calculer(lignes, lireMarge());
+    var html = "";
+    html += '<div class="rangee"><span>Matériaux</span><span>' + formater(r.mat) + '</span></div>';
+    html += '<div class="rangee"><span>Main-d\'œuvre</span><span>' + formater(r.mo) + '</span></div>';
+    html += '<div class="rangee"><span>Sous-total</span><span>' + formater(r.sous) + '</span></div>';
+    html += '<div class="rangee"><span>Marge (' + lireMarge() + ' %)</span><span>' + formater(r.marge) + '</span></div>';
+    html += '<div class="rangee total"><span>TOTAL</span><span>' + formater(r.total) + '</span></div>';
+    document.getElementById("resume").innerHTML = html;
+  }
+
+  function afficherLignes() {
+    var zone = document.getElementById("lignes");
+    if (lignes.length === 0) {
+      zone.innerHTML = '<p class="vide">Aucune ligne.</p>';
+    } else {
+      var html = "";
+      for (var i = 0; i < lignes.length; i++) {
+        var l = lignes[i];
+        html += '<div class="ligne">';
+        html += '<div class="nom">' + echapper(l.nom) + '</div>';
+        html += '<div class="info">' + l.quantite + ' ' + echapper(l.unite) + ' × ' + formater(l.prix) + ' = ' + formater(l.prix * l.quantite) + '</div>';
+        html += '<button class="petit suppr" onclick="supprimerLigne(' + i + ')">Retirer</button>';
+        html += '</div>';
+      }
+      zone.innerHTML = html;
+    }
+    mettreAJourResume();
+  }
+
+  function ajouterLigne() {
+    var i = document.getElementById("article").value;
+    var q = parseFloat(document.getElementById("quantite").value);
+
+    if (prix.length === 0 || i === "") {
+      alert("Ajoute d'abord des prix dans l'onglet Prix.");
+      return;
+    }
+    if (isNaN(q) || q <= 0) {
+      alert("Écris une quantité plus grande que 0.");
+      return;
+    }
+    var p = prix[Number(i)];
+    if (!p) {
+      return;
+    }
+
+    lignes.push({
+      nom: p.nom,
+      categorie: p.categorie,
+      type: p.type,
+      unite: p.unite,
+      prix: p.prix,
+      quantite: q
+    });
+
+    document.getElementById("quantite").value = "";
+    afficherLignes();
+  }
+
+  function supprimerLigne(i) {
+    lignes.splice(i, 1);
+    afficherLignes();
+  }
+
+  function nouveauDevis() {
+    document.getElementById("d-nom").value = "";
+    document.getElementById("d-tel").value = "";
+    document.getElementById("d-adresse").value = "";
+    document.getElementById("marge").value = "0";
+    document.getElementById("quantite").value = "";
+    document.getElementById("bouton-devis").textContent = "Enregistrer le devis";
+    lignes = [];
+    devisEnCours = -1;
+    afficherLignes();
+  }
+
+  function enregistrerDevis() {
+    var nom = document.getElementById("d-nom").value.trim();
+    if (nom === "") {
+      alert("Écris le nom du client.");
+      return;
+    }
+    if (lignes.length === 0) {
+      alert("Ajoute au moins une ligne au devis.");
+      return;
+    }
+
+    var devis = {
+      nom: nom,
+      tel: document.getElementById("d-tel").value.trim(),
+      adresse: document.getElementById("d-adresse").value.trim(),
+      lignes: JSON.parse(JSON.stringify(lignes)),
+      marge: lireMarge(),
+      date: new Date().toLocaleDateString("fr-FR")
+    };
+
+    if (devisEnCours >= 0 && devisListe[devisEnCours]) {
+      devis.date = devisListe[devisEnCours].date;
+      devisListe[devisEnCours] = devis;
+    } else {
+      devisListe.push(devis);
+    }
+
+    ecrire(CLE_DEVIS, devisListe);
+    nouveauDevis();
+    afficherDevis();
+    alert("Devis enregistré.");
+  }
+
+  function afficherDevis() {
+    var zone = document.getElementById("liste-devis");
+    if (devisListe.length === 0) {
+      zone.innerHTML = '<p class="vide">Aucun devis enregistré.</p>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < devisListe.length; i++) {
+      var d = devisListe[i];
+      var r = calculer(d.lignes, d.marge);
+      html += '<div class="ligne">';
+      html += '<div class="nom">' + echapper(d.nom) + '</div>';
+      html += '<div class="info">' + echapper(d.date) + ' · ' + echapper(d.adresse) + ' · Total : ' + formater(r.total) + '</div>';
+      html += '<button class="petit" onclick="ouvrirDevis(' + i + ')">Ouvrir</button>';
+      html += '<button class="petit suppr" onclick="supprimerDevis(' + i + ')">Supprimer</button>';
+      html += '</div>';
+    }
+    zone.innerHTML = html;
+  }
+
+  function ouvrirDevis(i) {
+    var d = devisListe[i];
+    afficherOnglet("devis");
+    document.getElementById("d-nom").value = d.nom;
+    document.getElementById("d-tel").value = d.tel;
+    document.getElementById("d-adresse").value = d.adresse;
+    document.getElementById("marge").value = d.marge;
+    document.getElementById("bouton-devis").textContent = "Enregistrer les modifications";
+    lignes = JSON.parse(JSON.stringify(d.lignes));
+    devisEnCours = i;
+    afficherLignes();
+  }
+
+  function supprimerDevis(i) {
+    if (confirm("Supprimer ce devis ?")) {
+      devisListe.splice(i, 1);
+      ecrire(CLE_DEVIS, devisListe);
+      if (devisEnCours === i) {
+        nouveauDevis();
+      } else if (devisEnCours > i) {
+        devisEnCours--;
+      }
+      afficherDevis();
+    }
+  }
+
+  /* ---------- DÉMARRAGE ---------- */
+
+  prix = lire(CLE_PRIX);
+  devisListe = lire(CLE_DEVIS);
+  afficherPrix();
+  afficherLignes();
+  afficherDevis();
+  remplirArticles();
 </script>
 
 </body>
