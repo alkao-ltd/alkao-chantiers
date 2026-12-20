@@ -60,7 +60,9 @@
     <div class="carte">
       <h2>Lignes du devis</h2>
       <label for="article">Article</label>
-      <select id="article"></select>
+      <select id="article" onchange="remplirPrixLigne()"></select>
+      <label for="prix-ligne">Prix pour ce devis (FCFA)</label>
+      <input type="number" id="prix-ligne" inputmode="decimal" placeholder="Ex : 4200">
       <label for="quantite">Quantité</label>
       <input type="number" id="quantite" inputmode="decimal" placeholder="Ex : 10">
       <button class="principal" onclick="ajouterLigne()">Ajouter la ligne</button>
@@ -261,6 +263,7 @@
     var courant = sel.value;
     if (prix.length === 0) {
       sel.innerHTML = '<option value="">Aucun prix : ajoute-en dans l\'onglet Prix</option>';
+      remplirPrixLigne();
       return;
     }
     var html = "";
@@ -272,6 +275,17 @@
     if (courant !== "" && Number(courant) < prix.length) {
       sel.value = courant;
     }
+    remplirPrixLigne();
+  }
+
+  function remplirPrixLigne() {
+    var i = document.getElementById("article").value;
+    var champ = document.getElementById("prix-ligne");
+    if (i === "" || !prix[Number(i)]) {
+      champ.value = "";
+      return;
+    }
+    champ.value = prix[Number(i)].prix;
   }
 
   function calculer(liste, pourcent) {
@@ -331,9 +345,14 @@
   function ajouterLigne() {
     var i = document.getElementById("article").value;
     var q = parseFloat(document.getElementById("quantite").value);
+    var pl = parseFloat(document.getElementById("prix-ligne").value);
 
     if (prix.length === 0 || i === "") {
       alert("Ajoute d'abord des prix dans l'onglet Prix.");
+      return;
+    }
+    if (isNaN(pl) || pl < 0) {
+      alert("Écris le prix pour ce devis.");
       return;
     }
     if (isNaN(q) || q <= 0) {
@@ -350,11 +369,12 @@
       categorie: p.categorie,
       type: p.type,
       unite: p.unite,
-      prix: p.prix,
+      prix: pl,
       quantite: q
     });
 
     document.getElementById("quantite").value = "";
+    remplirPrixLigne();
     afficherLignes();
   }
 
@@ -372,6 +392,7 @@
     document.getElementById("bouton-devis").textContent = "Enregistrer le devis";
     lignes = [];
     devisEnCours = -1;
+    remplirPrixLigne();
     afficherLignes();
   }
 
